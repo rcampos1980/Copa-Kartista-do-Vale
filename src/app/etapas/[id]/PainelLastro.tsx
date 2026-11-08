@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Weight, ChevronDown, RefreshCw, Lock, SlidersHorizontal, Check } from 'lucide-react'
 import { BotaoImprimir } from './BotaoImprimir'
+import { LASTRO_MAXIMO } from '@/lib/format'
 
 type Item = {
   piloto_id: string
@@ -41,11 +42,16 @@ function CampoLastro({
   const [salvando, setSalvando] = useState(false)
 
   async function confirmar() {
-    const n = Number(valor)
-    if (Number.isNaN(n) || n === item.lastro) {
+    const bruto = Number(valor)
+    if (Number.isNaN(bruto)) {
       setValor(String(item.lastro))
       return
     }
+    // Trava no teto tambem aqui, para o campo nao mostrar um numero que o
+    // banco vai recusar depois.
+    const n = Math.min(LASTRO_MAXIMO, Math.max(0, Math.round(bruto)))
+    if (n !== bruto) setValor(String(n))
+    if (n === item.lastro) return
     setSalvando(true)
     const r = await ajustar(etapaId, item.piloto_id, n)
     setSalvando(false)
@@ -55,6 +61,9 @@ function CampoLastro({
   return (
     <input
       type="number"
+      min={0}
+      max={LASTRO_MAXIMO}
+      step={5}
       value={valor}
       disabled={salvando}
       onChange={(e) => setValor(e.target.value)}

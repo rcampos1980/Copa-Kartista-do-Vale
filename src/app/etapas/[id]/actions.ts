@@ -1,5 +1,6 @@
 'use server'
 
+import { LASTRO_MAXIMO } from '@/lib/format'
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 
@@ -24,7 +25,7 @@ export async function ajustarLastro(
   const { error } = await supabase.rpc('ajustar_lastro_piloto', {
     etapa_uuid: etapaId,
     piloto_uuid: pilotoId,
-    novo_lastro: Math.max(0, Math.round(valor)),
+    novo_lastro: Math.min(LASTRO_MAXIMO, Math.max(0, Math.round(valor))),
   })
   if (error) return { ok: false, mensagem: `Não consegui ajustar: ${error.message}` }
   revalidatePath('/', 'layout')

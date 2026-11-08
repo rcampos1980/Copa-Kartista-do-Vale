@@ -93,7 +93,7 @@ const grupos: Grupo[] = [
         resumo: 'Quem corre, quanto pesa e quem tem acesso.',
         passos: [
           { titulo: 'Novo piloto', texto: 'Aba Pilotos, botão Novo piloto. Nome, peso e tipo são obrigatórios. Fixo pontua, convidado não.' },
-          { titulo: 'Peso', texto: 'É por temporada. Alimenta o lastro, que é a diferença até o peso-alvo arredondada para baixo de 5 em 5 kg.' },
+          { titulo: 'Peso', texto: 'É por temporada. Alimenta o lastro, que é a diferença até o peso-alvo arredondada para baixo de 5 em 5 kg, no máximo 20 kg por piloto.' },
           { titulo: 'Ativo ou inativo', texto: 'O olho na lista alterna. Inativo some das listas novas mas continua no histórico das corridas que disputou.' },
           { titulo: 'Dar acesso', texto: 'Preencha o e-mail e salve. A conta é criada e um código é enviado automaticamente. Sem e-mail, não há acesso.' },
           { titulo: 'Tornar administrador', texto: 'Ative o botão É administrador antes de salvar. Administrador vê o menu Administração e altera tudo.' },

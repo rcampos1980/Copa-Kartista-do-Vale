@@ -43,3 +43,7 @@ export function diasEntre(deIso: string, ateIso: string): number {
   }
   return Math.round((emUtc(ateIso) - emUtc(deIso)) / 86400000)
 }
+
+// Teto fisico de lastro por piloto. Mesmo que a diferenca ate o peso-alvo
+// seja maior, nao ha como colocar mais que isso no kart.
+export const LASTRO_MAXIMO = 20
