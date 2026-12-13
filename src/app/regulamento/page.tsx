@@ -1,18 +1,25 @@
-import { getAnoSelecionado, getRegulamento } from '@/lib/temporada'
+import { getAnoSelecionado, getRegulamento, getTemporadas } from '@/lib/temporada'
+import { SeletorTemporada } from '@/components/SeletorTemporada'
 import { BookOpen } from 'lucide-react'
 
 export default async function RegulamentoPage() {
   const ano = await getAnoSelecionado()
-  const campeonato = await getRegulamento(ano)
+  const [campeonato, temporadas] = await Promise.all([getRegulamento(ano), getTemporadas()])
 
   const texto = campeonato?.regulamento?.trim()
 
   return (
     <main className="min-h-screen px-4 py-8 md:px-10 md:py-12">
       <header className="mb-8">
-        <p className="font-display text-xs uppercase tracking-[0.28em] text-accent">
-          Temporada {campeonato?.ano ?? '—'}
-        </p>
+        <div className="print:hidden">
+          {campeonato?.ano != null ? (
+            <SeletorTemporada temporadas={temporadas} anoAtual={campeonato.ano} />
+          ) : (
+            <p className="font-display text-xs uppercase tracking-[0.28em] text-accent">
+              Temporada —
+            </p>
+          )}
+        </div>
         <h1 className="mt-1 font-display text-3xl md:text-4xl font-bold text-white tracking-tight">
           Regulamento
         </h1>

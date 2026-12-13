@@ -1,24 +1,42 @@
 import { getPilotos } from '@/lib/supabase/queries'
+import { getAnoSelecionado, getTemporadas } from '@/lib/temporada'
+import { SeletorTemporada } from '@/components/SeletorTemporada'
 import { BadgeTipo } from '@/components/Badge'
 import Link from 'next/link'
 import { User } from 'lucide-react'
 
 export default async function PilotosPage() {
-  const pilotos = await getPilotos()
+  const ano = await getAnoSelecionado()
+  const [pilotos, temporadas] = await Promise.all([
+    getPilotos(ano ?? undefined),
+    getTemporadas(),
+  ])
+  const anoAtual = ano ?? temporadas[0]?.ano ?? null
 
   return (
     <main className="min-h-screen px-4 py-8 md:px-10 md:py-12">
       <header className="mb-8">
-        <p className="text-sm uppercase tracking-widest text-white/50 font-display">
-          Temporada 2026
-        </p>
+        <div className="mb-1 print:hidden">
+          {anoAtual != null && (
+            <SeletorTemporada temporadas={temporadas} anoAtual={anoAtual} />
+          )}
+        </div>
         <h1 className="text-3xl md:text-4xl font-display font-bold text-white">
           Pilotos
         </h1>
       </header>
 
       {pilotos.length === 0 && (
-        <p className="text-white/50">Nenhum piloto cadastrado ainda.</p>
+        <div className="rounded-2xl border border-border bg-surface p-8 text-center">
+          <User className="text-white/20 mx-auto mb-3" size={30} />
+          <p className="text-white/60 text-sm font-medium">
+            Nenhum piloto nesta temporada ainda
+          </p>
+          <p className="text-white/35 text-xs mt-1">
+            A lista mostra quem tem inscrição ou resultado em {anoAtual ?? 'nesta temporada'}.
+            Inscreva os pilotos pela administração, ou troque de temporada acima.
+          </p>
+        </div>
       )}
 
       <section className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-2.5">

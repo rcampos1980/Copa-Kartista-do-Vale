@@ -1,4 +1,5 @@
 import { getPilotoPerfil } from '@/lib/supabase/queries'
+import { getAnoSelecionado } from '@/lib/temporada'
 import { createClient } from '@/lib/supabase/client'
 import { formatarData } from '@/lib/format'
 import { BadgeTipo } from '@/components/Badge'
@@ -62,7 +63,8 @@ export default async function PerfilPage({
   const { id } = await params
   const { comparar } = await searchParams
 
-  const dados = await getPilotoPerfil(id)
+  const ano = await getAnoSelecionado()
+  const dados = await getPilotoPerfil(id, ano ?? undefined)
   if (!dados) notFound()
 
   const { piloto, resultados } = dados
@@ -76,7 +78,8 @@ export default async function PerfilPage({
     .neq('id', id)
     .order('nome', { ascending: true })
 
-  const rival = comparar && comparar !== id ? await getPilotoPerfil(comparar) : null
+  const rival =
+    comparar && comparar !== id ? await getPilotoPerfil(comparar, ano ?? undefined) : null
   const histRival = rival ? normalizar(rival.resultados as Resultado[]) : []
   const rr = rival ? resumir(histRival) : null
 

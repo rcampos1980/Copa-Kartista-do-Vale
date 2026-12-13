@@ -1,10 +1,16 @@
 import { getClassificacao } from '@/lib/supabase/queries'
+import { getAnoSelecionado, getTemporadas } from '@/lib/temporada'
+import { SeletorTemporada } from '@/components/SeletorTemporada'
 import { BotaoCompartilhar } from './BotaoCompartilhar'
 import { pluralizar } from '@/lib/format'
 import { Medal } from 'lucide-react'
 
 export default async function ClassificacaoPage() {
-  const dados = await getClassificacao()
+  const ano = await getAnoSelecionado()
+  const [dados, temporadas] = await Promise.all([
+    getClassificacao(ano ?? undefined),
+    getTemporadas(),
+  ])
 
   if (!dados) {
     return (
@@ -30,9 +36,9 @@ export default async function ClassificacaoPage() {
     <main className="min-h-screen px-4 py-8 md:px-10 md:py-12">
       <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm uppercase tracking-widest text-white/50 font-display">
-            Classificação · Temporada {campeonato.ano}
-          </p>
+          <div className="mb-1 print:hidden">
+            <SeletorTemporada temporadas={temporadas} anoAtual={campeonato.ano} />
+          </div>
           <h1 className="text-3xl md:text-4xl font-display font-bold text-white">
             Classificação Geral
           </h1>

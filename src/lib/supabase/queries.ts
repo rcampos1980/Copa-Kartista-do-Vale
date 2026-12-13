@@ -98,27 +98,35 @@ export async function getPilotos(ano?: number) {
   const supabase = createClient()
 
   const campeonato = await resolverCampeonato(supabase, ano)
+  if (!campeonato) return []
 
   const { data: pilotos } = await supabase
     .from('vw_pilotos_publico')
     .select('*')
     .order('nome', { ascending: true })
 
-  let participacoes: { piloto_id: string; tipo: string }[] = []
-  if (campeonato) {
-    const { data } = await supabase
-      .from('participacoes')
-      .select('piloto_id, tipo')
-      .eq('campeonato_id', campeonato.id)
-    participacoes = data ?? []
-  }
+  const [{ data: participacoes }, { data: etapas }] = await Promise.all([
+    supabase.from('participacoes').select('piloto_id, tipo').eq('campeonato_id', campeonato.id),
+    supabase.from('etapas').select('id').eq('campeonato_id', campeonato.id),
+  ])
 
-  const tipoPorPiloto = new Map(participacoes.map((p) => [p.piloto_id, p.tipo]))
+  // Duas fontes de propósito: a inscrição diz quem deveria correr, o resultado
+  // diz quem correu de fato. Quem tem resultado sem inscrição nao pode sumir
+  // da lista — e isso acontece, por exemplo com convidado.
+  const idsEtapas = (etapas ?? []).map((e) => e.id)
+  const { data: resultados } = idsEtapas.length
+    ? await supabase.from('resultados').select('piloto_id').in('etapa_id', idsEtapas)
+    : { data: [] as { piloto_id: string }[] }
 
-  return (pilotos ?? []).map((p) => ({
-    ...p,
-    tipo: tipoPorPiloto.get(p.id) ?? null,
-  }))
+  const tipoPorPiloto = new Map((participacoes ?? []).map((p) => [p.piloto_id, p.tipo]))
+  const correram = new Set((resultados ?? []).map((r) => r.piloto_id))
+
+  return (pilotos ?? [])
+    .filter((p) => tipoPorPiloto.has(p.id) || correram.has(p.id))
+    .map((p) => ({
+      ...p,
+      tipo: tipoPorPiloto.get(p.id) ?? null,
+    }))
 }
 
 export async function getPilotoPerfil(pilotoId: string, ano?: number) {
@@ -134,17 +142,26 @@ export async function getPilotoPerfil(pilotoId: string, ano?: number) {
 
   if (!piloto) return null
 
-  const { data: stats } = await supabase
-    .from('vw_classificacao')
-    .select('*')
-    .eq('piloto_id', pilotoId)
-    .maybeSingle()
+  // Tudo abaixo precisa ficar preso ao campeonato resolvido. Sem isso o
+  // perfil mistura temporadas: o grafico desenha corridas de anos diferentes
+  // na mesma linha e o maybeSingle quebra quando o piloto correu em dois anos.
+  const { data: stats } = campeonato
+    ? await supabase
+        .from('vw_classificacao')
+        .select('*')
+        .eq('piloto_id', pilotoId)
+        .eq('campeonato_id', campeonato.id)
+        .maybeSingle()
+    : { data: null }
 
-  const { data: resultados } = await supabase
-    .from('resultados')
-    .select('posicao_chegada, pontos, is_convidado, etapas(nome, pista, data)')
-    .eq('piloto_id', pilotoId)
-    .order('etapas(data)', { ascending: false })
+  const { data: resultados } = campeonato
+    ? await supabase
+        .from('resultados')
+        .select('posicao_chegada, pontos, is_convidado, etapas!inner(nome, pista, data, campeonato_id)')
+        .eq('piloto_id', pilotoId)
+        .eq('etapas.campeonato_id', campeonato.id)
+        .order('etapas(data)', { ascending: false })
+    : { data: [] }
 
   let tipo: string | null = null
   if (campeonato) {

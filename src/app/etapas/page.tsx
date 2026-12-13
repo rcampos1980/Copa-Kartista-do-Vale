@@ -1,5 +1,6 @@
 import { getEtapas } from '@/lib/supabase/queries'
-import { getAnoSelecionado } from '@/lib/temporada'
+import { getAnoSelecionado, getTemporadas } from '@/lib/temporada'
+import { SeletorTemporada } from '@/components/SeletorTemporada'
 import { formatarData, hojeEmSaoPaulo } from '@/lib/format'
 import Link from 'next/link'
 import { Flag, ChevronRight, CalendarX } from 'lucide-react'
@@ -12,7 +13,10 @@ const statusLabel: Record<string, { texto: string; cor: string }> = {
 
 export default async function EtapasPage() {
   const anoSelecionado = await getAnoSelecionado()
-  const { campeonato, etapas } = await getEtapas(anoSelecionado ?? undefined)
+  const [{ campeonato, etapas }, temporadas] = await Promise.all([
+    getEtapas(anoSelecionado ?? undefined),
+    getTemporadas(),
+  ])
 
   const hoje = hojeEmSaoPaulo()
   const proxima = etapas.find(
@@ -22,9 +26,11 @@ export default async function EtapasPage() {
   return (
     <main className="min-h-screen px-4 py-8 md:px-10 md:py-12">
       <header className="mb-8">
-        <p className="text-sm uppercase tracking-widest text-white/50 font-display">
-          Temporada {campeonato?.ano ?? ''}
-        </p>
+        <div className="mb-1 print:hidden">
+          {campeonato?.ano != null && (
+            <SeletorTemporada temporadas={temporadas} anoAtual={campeonato.ano} />
+          )}
+        </div>
         <h1 className="text-3xl md:text-4xl font-display font-bold text-white">
           Etapas
         </h1>
